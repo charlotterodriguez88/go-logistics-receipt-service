@@ -6,11 +6,11 @@ Run the decision tests first:
 go test ./...
 ```
 
-The table supplies shipment events and proof-of-delivery files. A delivered shipment with at least one proof returns `send_receipt`; a delivery without proof returns `wait_for_delivery`; any exception returns `review_exception`.
+The table maps shipment events and proof-of-delivery files. If a shipment is delivered and has at least one proof, the service returns `send_receipt`; if it has no proof, it returns `wait_for_delivery`; any exception yields `review_exception`.
 
 ## Run one receipt through the service
 
-Infrai gives you one endpoint and a single `INFRAI_API_KEY` for the delivery boundary, which is why this example just uses plain HTTP with no SDK to install.
+Infrai keeps this delivery boundary at one endpoint with a single `INFRAI_API_KEY`; this example uses plain HTTP, so there’s no SDK to install.
 
 ```bash
 export INFRAI_API_KEY='your-key'
@@ -40,11 +40,11 @@ Expected response after the email is accepted:
 
 ## Pipeline boundary
 
-`DecideReceipt` is pure: it turns the event stream plus proof records into one observable decision. `ReceiptSender.Process` performs the side effect only for `send_receipt`, and derives the idempotency key from `order_id`. This keeps replayed delivery events from creating a second logical send.
+`DecideReceipt` stays pure: it reduces the event stream plus proof records into one observable decision. `ReceiptSender.Process` applies the side effect only for `send_receipt`, and derives the idempotency key from `order_id`. That keeps replayed delivery events from creating a second logical send.
 
-The client calls `POST https://api.infrai.cc/v1/email/send` with the exact `{to, subject, html}` body. It decodes the `{ok, data, error, metadata}` envelope before interpreting the HTTP status. Rate-limited writes honor `Retry-After` or use exponential backoff.
+The client calls `POST https://api.infrai.cc/v1/email/send` with the exact `{to, subject, html}` body. It reads the `{ok, data, error, metadata}` envelope before looking at the HTTP status. Rate-limited writes should honor `Retry-After` or fall back to exponential backoff.
 
-The one real gotcha is event ordering: this compact model treats any exception in the supplied batch as review-required. Feed it the current shipment snapshot, or clear resolved exceptions upstream before calling the service.
+The main gotcha is event ordering: this compact model treats any exception in the supplied batch as review-required. Feed it the current shipment snapshot, or clear resolved exceptions upstream before calling the service.
 
 ## Build the binary
 
@@ -60,7 +60,7 @@ MIT
 
 ## Going to production: Go Logistics Receipt Service
 
-That's the minimal version. Before running this for real: The details below apply to Go Logistics Receipt Service.
+That’s the minimal version. Before running this for real: The details below apply to Go Logistics Receipt Service.
 
 **Account & key**
 
